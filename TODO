@@ -14,4 +14,4 @@ Name each table as "Table # - <informative title>" according to the table number
 2. Add code files:
 2.1 Should I generate a slim tidied-up version of the main analysis file?
 2.2 Removed copied segments that I used just to test their behavior.
-2.3 Code segments used to generate some other figures in my thesis.
+2.3 Code segments used to generate some other figures in my thesis. - These are all there I think.
