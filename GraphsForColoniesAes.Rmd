@@ -104,7 +104,6 @@ df_p_val <- diff_df %>%
   # rstatix::add_significance(p.col = "p.adj") %>% 
   rstatix::add_xy_position(x = "diMF", dodge = 0.8)
 
-#JLM_Rain <- RainDataLong %>% filter(Region == "Jerusalem")
 ggplot(data=diff_df, aes(x=diMF, y=CFC)) + 
   geom_point(mapping = aes(x=diMF,
                              y=CFC),
