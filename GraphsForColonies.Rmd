@@ -1,0 +1,1669 @@
+---
+title: "GraphsForColonies"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+if(!require('rmarkdown')){
+  install.packages('rmarkdown')
+}
+if(!require('dplyr')){
+  install.packages('dplyr')
+}
+if(!require('tidyverse')){
+  install.packages("tidyverse")
+}
+if(!require('readr')){
+  install.packages("readr")
+}
+if(!require('reshape2')){
+  install.packages("reshape2")
+}
+if(!require('gridExtra')){
+  install.packages("gridExtra")
+}
+if(!require('scales')){
+  install.packages("scales")
+}
+if(!require('viridis')){
+  install.packages("viridis")
+}
+if(!require('factoextra')){
+  install.packages("factoextra")
+}
+if(!require('NbClust')){
+  install.packages("NbClust")
+}
+if(!require('RColorBrewer')){
+  install.packages("RColorBrewer")
+}
+if(!require('pheatmap')){
+  install.packages("pheatmap")
+}
+if(!require('ggstatsplot')){
+  install.packages("ggstatsplot")
+}
+if(!require('afex')){
+  install.packages("afex")
+}
+if(!require('ggprism')){
+  install.packages("ggprism")
+}
+if(!require('patchwork')){
+  install.packages("patchwork")
+}
+if(!require('magrittr')){
+  install.packages("magrittr")
+}
+library("reshape2")
+library("scales")
+library("viridis")
+library("ggstatsplot")
+library("afex")
+library("ggprism")
+library("ggplot2")
+library("patchwork")
+library("magrittr")
+library("dplyr")
+
+```
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_june_2022.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_grouped <- diff_df %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(CFC), sdPct=sd(CFC))
+result0 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==0))$p.value
+result1 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==1))$p.value
+result3 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==3))$p.value
+result5 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==5))$p.value
+#result <- p.adjust(c(result0, result1, result3, result5), method = "BH")
+result <- c(result0, result1, result3, result5)
+result <- signif(result, digits = 3)
+# df_p_val <- data.frame(
+#   group1 = c(0,1,3,5),
+#   group2 = c(0,1,3,5),
+#   label = result,
+#   x = c(0, 1, 3, 5),
+#   y.position = c(0, 1, 3, 5)
+# )
+df_p_val <- diff_df %>%
+  rstatix::group_by(diMF) %>%
+  rstatix::t_test(CFC ~ plating) %>%
+  # rstatix::adjust_pvalue(p.col = "p", method = "bonferroni") %>%
+  # rstatix::add_significance(p.col = "p.adj") %>% 
+  rstatix::add_xy_position(x = "diMF", dodge = 0.8)
+
+#JLM_Rain <- RainDataLong %>% filter(Region == "Jerusalem")
+ggplot(data=diff_df, aes(x=diMF, y=CFC)) + 
+  geom_point(mapping = aes(x=diMF,
+                             y=CFC),
+               width = 1,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=diMF,
+                             y=CFC,
+                             fill=plating),
+               width = 0.5,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, 
+               xmin = "xmin", 
+               xmax = "xmax") +
+  theme_light() +
+  theme(aspect.ratio = 5/8,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,125,5)) +
+  labs(title = "CD41/61 Expression by BFP Group",
+       subtitle = "Top 10% vs. bottom 10% of BFP levels\nELF-153 PMIN-ERG cells",
+       y = "CD41/61 Expressing Cells [%]",
+       x = "BFP Category",
+       fill = "")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_k562_august_2022.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_grouped <- diff_df %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(CFC), sdPct=sd(CFC))
+# result0 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==0))$p.value
+# result1 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==1))$p.value
+# result3 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==3))$p.value
+# result5 <- t.test(CFC ~ plating, data = subset(diff_df, diMF==5))$p.value
+# result <- c(result0, result1, result3, result5)
+# result <- signif(result, digits = 3)
+# df_p_val <- subset(diff_df, plating=='primary') %>%
+#   rstatix::group_by(diMF) %>%
+#   rstatix::t_test(CFC ~ diMF) %>%
+#   rstatix::add_xy_position(x = "diMF", dodge = 0.8)
+temp_df <- subset(diff_df, plating=='primary')
+df_p_val <- rstatix::t_test(subset(diff_df, plating=='primary'), 
+                            CFC ~ diMF, ref.group = "0", paired=TRUE) %>%
+  rstatix::add_xy_position()
+temp_df$diMF <- as.factor(temp_df$diMF)
+t.test(CFC ~ diMF, data=subset(temp_df, diMF %in% c("0", "5")), paired=TRUE)
+# df_anova <- diff_df %>% group_by(initialDate) %>% rstatix::anova_test(CFC ~ diMF)
+# 
+# df_p_temp <- diff_df %>%
+#   group_by(initialDate) %>%
+#   rstatix::t_test(data =., CFC ~ diMF) %>%
+#   rstatix::adjust_pvalue(method = "bonferroni") %>%
+#   rstatix::add_significance("p.adj")
+
+ggplot(data=subset(diff_df, plating=='primary'), aes(x=diMF, y=CFC)) + 
+  geom_point(mapping = aes(x=diMF,
+                             y=CFC),
+               width = 1,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=diMF,
+                             y=CFC,
+                             fill=plating),
+               width = 0.5,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "p = {p}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 250) +
+  # add_pvalue(df_p_val, 
+  #              xmin = "xmin", 
+  #              xmax = "xmax") +
+  theme_light() +
+  theme(aspect.ratio = 5/8,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,250,50)) +
+  labs(title = "Number of Colonies vs. diMF Concentration",
+       subtitle = "Primary plating - K-562 cells",
+       y = "Colonies per 1000 cells",
+       x = "diMF concentration [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Transwell"
+input_file <- 'ELF153transwell.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$Matrigel)) {
+  colnames(diff_df)[1] <- "Matrigel"
+}
+diff_df$MigratedCells <- as.numeric(diff_df$MigratedCells)
+diff_df$Treatment <- as.factor(diff_df$Treatment)
+# diff_df$Treatment <- factor(diff_df$Treatment,     # Reorder factor levels
+#                          c("NT", "0.3_diMF", "5_diMF", "0.5_MLN"))
+diff_df$Treatment <- factor(diff_df$Treatment,     # Reorder factor levels
+                         c("NT", "5_diMF", "0.5_MLN"))
+diff_df_grouped <- diff_df %>% group_by(Treatment, Matrigel)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(MigratedCells), sdPct=sd(MigratedCells))
+# result0 <- t.test(MigratedCells ~ Matrigel, data = subset(diff_df, Treatment==0))$p.value
+# result1 <- t.test(MigratedCells ~ Matrigel, data = subset(diff_df, Treatment==1))$p.value
+# result3 <- t.test(MigratedCells ~ Matrigel, data = subset(diff_df, Treatment==3))$p.value
+# result5 <- t.test(MigratedCells ~ Matrigel, data = subset(diff_df, Treatment==5))$p.value
+# result <- c(result0, result1, result3, result5)
+# result <- signif(result, digits = 3)
+# df_p_val <- subset(diff_df, Matrigel=='primary') %>%
+#   rstatix::group_by(Treatment) %>%
+#   rstatix::t_test(MigratedCells ~ Treatment) %>%
+#   rstatix::add_xy_position(x = "Treatment", dodge = 0.8)
+diff_df_old <- diff_df
+# diff_df$Repeat <- c("a", "a", "a", "a", "a", "a", "a", "a", 
+#                     "b", "b", "b", "b", "b", "b", "b", "b",
+#                     "c", "c", "c", "c", "c", "c", "c", "c")
+# diff_df <- diff_df %>% group_by(Repeat)
+temp_df <- subset(diff_df, Matrigel=='+')
+df_p_val <- rstatix::t_test(subset(diff_df, Matrigel=='+'), 
+                            MigratedCells ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "ns")
+  )
+df_p_val_noMG <- rstatix::t_test(subset(diff_df, Matrigel=='-'), 
+                            MigratedCells ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "ns")
+  )
+# temp_df$Treatment <- as.factor(temp_df$Treatment)
+# t.test(MigratedCells ~ Treatment, data=subset(temp_df, Treatment %in% c("0", "5")), paired=TRUE)
+# df_anova <- diff_df %>% group_by(initialDate) %>% rstatix::anova_test(MigratedCells ~ Treatment)
+# 
+# df_p_temp <- diff_df %>%
+#   group_by(initialDate) %>%
+#   rstatix::t_test(data =., MigratedCells ~ Treatment) %>%
+#   rstatix::adjust_pvalue(method = "bonferroni") %>%
+
+# ggplot(data=subset(diff_df, Matrigel=='secondary'), aes(x=Treatment, y=MigratedCells)) + 
+ggplot(data=subset(diff_df, Matrigel=='+'), aes(x=Treatment, y=MigratedCells)) + 
+  geom_boxplot(mapping = aes(x=Treatment,
+                             y=MigratedCells,
+                             fill=Matrigel),
+               width = 0.4,
+               color = "blue4",
+               fill = "lightblue",
+               alpha = 0.4,
+               outlier.size = 0) +
+  geom_point(mapping = aes(x=Treatment,
+                             y=MigratedCells),
+               size = 4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 14800) +
+  # add_pvalue(df_p_val, 
+  #              xmin = "xmin", 
+  #              xmax = "xmax") +
+  theme_light() +
+  theme(aspect.ratio = 5/3,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,15000,1500)) +
+  labs(title = "Number of Migrated Cells vs. Treatment",
+       subtitle = "ELF-153 cells, 48 hours, 100,000 cells per device",
+       y = "Viable cells migrated [count]",
+       x = "Matrigel +",
+       fill = "Matrigel")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Transwell"
+input_file <- 'ELF153transwell.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$Matrigel)) {
+  colnames(diff_df)[1] <- "Matrigel"
+}
+diff_df$MigratedCells <- as.numeric(diff_df$MigratedCells)
+diff_df$Treatment <- as.factor(diff_df$Treatment)
+diff_df$Treatment <- factor(diff_df$Treatment,     # Reorder factor levels
+                         c("NT", "diMF", "Alisertib"))
+diff_df_grouped <- diff_df %>% group_by(Treatment, Matrigel)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(MigratedCells), sdPct=sd(MigratedCells))
+diff_df_old <- diff_df
+temp_df <- subset(diff_df, Matrigel=='+')
+df_p_val <- rstatix::t_test(subset(diff_df, Matrigel=='+'), 
+                            MigratedCells ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "")
+  )
+df_p_val_noMG <- rstatix::t_test(subset(diff_df, Matrigel=='-'), 
+                            MigratedCells ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "ns")
+  )
+ggplot(data=subset(diff_df, Matrigel=='+'), aes(x=Treatment, y=MigratedCells)) + 
+  geom_boxplot(mapping = aes(x=Treatment,
+                             y=MigratedCells,
+                             fill=Matrigel),
+               width = 0.4,
+               color = "blue4",
+               fill = "lightblue",
+               alpha = 0.4,
+               outlier.size = 0) +
+  geom_point(mapping = aes(x=Treatment,
+                             y=MigratedCells),
+               size = 4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 4800) +
+  theme_light() +
+  theme(aspect.ratio = 5/3,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,5000,500)) +
+  labs(title = "Matrigel +",
+       y = "Viable cells migrated [count]",
+       x = "",
+       fill = "Matrigel")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Transwell"
+input_file <- 'ELF153transwell.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$Matrigel)) {
+  colnames(diff_df)[1] <- "Matrigel"
+}
+diff_df$MigratedCells <- as.numeric(diff_df$MigratedCells)
+diff_df$Treatment <- as.factor(diff_df$Treatment)
+diff_df$Treatment <- factor(diff_df$Treatment,     # Reorder factor levels
+                         c("NT", "diMF", "Alisertib"))
+diff_df_grouped <- diff_df %>% group_by(Treatment, Matrigel)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(MigratedCells), sdPct=sd(MigratedCells))
+diff_df_old <- diff_df
+temp_df <- subset(diff_df, Matrigel=='-')
+df_p_val <- rstatix::t_test(subset(diff_df, Matrigel=='+'), 
+                            MigratedCells ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "")
+  )
+df_p_val_noMG <- rstatix::t_test(subset(diff_df, Matrigel=='-'), 
+                            MigratedCells ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "ns")
+  )
+ggplot(data=subset(diff_df, Matrigel=='-'), aes(x=Treatment, y=MigratedCells)) + 
+  geom_boxplot(mapping = aes(x=Treatment,
+                             y=MigratedCells,
+                             fill=Matrigel),
+               width = 0.4,
+               color = "blue4",
+               fill = "lightblue",
+               alpha = 0.4,
+               outlier.size = 0) +
+  geom_point(mapping = aes(x=Treatment,
+                             y=MigratedCells),
+               size = 4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val_noMG, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 14800) +
+  theme_light() +
+  theme(aspect.ratio = 5/3,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,15000,1500)) +
+  labs(title = "Matrigel -",
+       y = "Viable cells migrated [count]",
+       x = "",
+       fill = "Matrigel")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+# Here we normalize the CFC count in each plating within each experiment to the
+# 0uM diMF group (the control group) to focus on the trend with respect to that,
+# leaving out confounders related to that specific experimental repeat (human error,
+# incubator conditions, the freshness of cytokines and so on).
+
+
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_july_2023_from_liq.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$Treatment)) {
+  colnames(diff_df)[1] <- "Treatment"
+}
+diff_df$Treatment <- as.factor(diff_df$Treatment)
+diff_df$Treatment <- factor(diff_df$Treatment,     # Reorder factor levels
+                         c("NT", "0.3_diMF", "5_diMF", "0.5_MLN"))
+diff_df_grouped <- diff_df %>% group_by(Treatment)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(CFC), sdPct=sd(CFC))
+
+# Generate a column with CFC relative to the ctrl group of that specific plating:
+tempCFC = 1
+relCFC = diff_df$CFC
+for (i in seq(relCFC)) {
+  iDate <- diff_df$initialDate[i]
+  # iPlating <- diff_df$plating[i]
+  # if (iPlating == 'tertiary_NT') {
+  #   iPlating <- 'tertiary'
+  # }
+  baseCFC <- diff_df[which(diff_df$Treatment=='NT' & 
+                             diff_df$initialDate==iDate), "CFC"]
+  relCFC[i] <- diff_df$CFC[i] / baseCFC
+  
+  # if (diff_df$Treatment[i] == '0') {
+  #   tempCFC <- diff_df$CFC[i]
+  # }
+  # relCFC[i] <- diff_df$CFC[i] / tempCFC
+}
+diff_df <- diff_df %>% 
+  mutate(relativeCFC = relCFC)
+#stat_subset_df <- subset(diff_df, plating=='tertiary' & Treatment!="5")
+# stat_subset_df <- subset(diff_df, plating=='primary')
+# df_p_val <- rstatix::t_test(stat_subset_df, 
+#                             relativeCFC ~ Treatment, ref.group = "0", paired=FALSE) %>%
+#   rstatix::add_xy_position()
+df_p_val <- rstatix::t_test(diff_df, 
+                            relativeCFC ~ Treatment,
+                            ref.group = "NT",
+#                            comparisons = list(c("0.3", "0"), c("1", "0"), c("3", "0")),
+                            paired=FALSE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "ns")
+  )
+# temp_df$Treatment <- as.factor(temp_df$Treatment)
+# t.test(relativeCFC ~ Treatment, data=subset(temp_df, Treatment %in% c("0", "5")), paired=FALSE)
+
+
+ggplot(data=diff_df, aes(x=Treatment, y=relativeCFC)) + 
+  geom_point(mapping = aes(x=Treatment,
+                             y=relativeCFC),
+               width = 1,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=Treatment,
+                             y=relativeCFC,
+                             fill=plating),
+               width = 0.4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 1.5) +
+  # add_pvalue(df_p_val, 
+  #              xmin = "xmin", 
+  #              xmax = "xmax") +
+  theme_light() +
+  theme(aspect.ratio = 5/5,
+        legend.position = "none",
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,1.5,0.5)) +
+  labs(title = "Relative Number of Colonies vs. Treatment Concentration",
+       subtitle = "Plated without drug, after treatment for 5 days in suspension\n ELF-153 cells",
+       y = "Fold change in CFC",
+       x = "Treatment concentration [uM]",
+       fill = "plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_SET2_for_CBRC_poster.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_grouped <- diff_df %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(CFC), sdPct=sd(CFC))
+temp_df <- subset(diff_df, plating=='secondary')
+df_p_val <- rstatix::t_test(subset(diff_df, plating=='secondary'), 
+                            CFC ~ diMF, ref.group = "0", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "")
+  )
+temp_df$diMF <- as.factor(temp_df$diMF)
+t.test(CFC ~ diMF, data=subset(temp_df, diMF %in% c("0", "5")), paired=TRUE)
+
+ggplot(data=subset(diff_df, plating=='secondary'), aes(x=diMF, y=CFC)) + 
+  geom_point(mapping = aes(x=diMF,
+                             y=CFC),
+               width = 1,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=diMF,
+                             y=CFC,
+                             fill=plating),
+               width = 0.4,
+               color = "blue4",
+               fill = "lightblue",
+               alpha = 0.4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 350) +
+  # add_pvalue(df_p_val, 
+  #              xmin = "xmin", 
+  #              xmax = "xmax") +
+  theme_light() +
+  theme(aspect.ratio = 5/5,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        legend.position = "none",
+        axis.title.y = element_text(size=22),
+        axis.title.x = element_text(size=22),
+        axis.text.y = element_text(size = 20),
+        axis.text.x = element_text(size = 24)) +
+  scale_y_continuous(breaks=seq(0,350,50)) +
+  labs(title = "Number of Colonies vs. diMF Concentration",
+       subtitle = "Secondary plating - SET-2 cells",
+       y = "Colonies per 1000 cells",
+       x = "diMF [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+# Here we normalize the CFC count in each plating within each experiment to the
+# 0uM diMF group (the control group) to focus on the trend with respect to that,
+# leaving out confounders related to that specific experimental repeat (human error,
+# incubator conditions, the freshness of cytokines and so on).
+
+
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_cd34_august_2022.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_grouped <- diff_df %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(CFC), sdPct=sd(CFC))
+
+# Generate a column with CFC relative to the ctrl group of that specific plating:
+tempCFC = 1
+relCFC = diff_df$CFC
+for (i in seq(relCFC)) {
+  iDate <- diff_df$initialDate[i]
+  iPlating <- diff_df$plating[i]
+  # if (iPlating == 'tertiary') {
+  #   iPlating <- 'tertiary_NT'
+  # }
+  if (iPlating == 'tertiary_NT') {
+    iPlating <- 'tertiary'
+  }
+  baseCFC <- diff_df[which(diff_df$diMF=='0' & 
+                             diff_df$initialDate==iDate &
+                             diff_df$plating==iPlating), "CFC"]
+  relCFC[i] <- diff_df$CFC[i] / baseCFC
+  
+  # if (diff_df$diMF[i] == '0') {
+  #   tempCFC <- diff_df$CFC[i]
+  # }
+  # relCFC[i] <- diff_df$CFC[i] / tempCFC
+}
+diff_df <- diff_df %>% 
+  mutate(relativeCFC = relCFC)
+#stat_subset_df <- subset(diff_df, plating=='tertiary' & diMF!="5")
+stat_subset_df <- subset(diff_df, plating=='primary')
+# df_p_val <- rstatix::t_test(stat_subset_df, 
+#                             relativeCFC ~ diMF, ref.group = "0", paired=FALSE) %>%
+#   rstatix::add_xy_position()
+df_p_val <- rstatix::t_test(stat_subset_df, 
+                            relativeCFC ~ diMF,
+                            ref.group = "0",
+#                            comparisons = list(c("0.3", "0"), c("1", "0"), c("3", "0")),
+                            paired=FALSE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "ns")
+  )
+# temp_df$diMF <- as.factor(temp_df$diMF)
+# t.test(relativeCFC ~ diMF, data=subset(temp_df, diMF %in% c("0", "5")), paired=FALSE)
+
+
+ggplot(data=subset(diff_df, plating=='primary'), aes(x=diMF, y=relativeCFC)) + 
+  geom_point(mapping = aes(x=diMF,
+                             y=relativeCFC),
+               width = 1,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=diMF,
+                             y=relativeCFC,
+                             fill=plating),
+               width = 0.4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 1.5) +
+  # add_pvalue(df_p_val, 
+  #              xmin = "xmin", 
+  #              xmax = "xmax") +
+  theme_light() +
+  theme(aspect.ratio = 5/5,
+        legend.position = "none",
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,1.5,0.5)) +
+  labs(title = "Relative Number of Colonies vs. diMF Concentration",
+       subtitle = "Primary plating - CD34+ cord blood cells",
+       y = "Fold change in CFC",
+       x = "diMF concentration [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+# Here we normalize the CFC count in each plating within each experiment to the
+# 0uM diMF group (the control group) to focus on the trend with respect to that,
+# leaving out confounders related to that specific experimental repeat (human error,
+# incubator conditions, the freshness of cytokines and so on).
+
+
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_k562_august_2022.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_grouped <- diff_df %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(CFC), sdPct=sd(CFC))
+
+# Generate a column with CFC relative to the ctrl group of that specific plating:
+tempCFC = 1
+relCFC = diff_df$CFC
+for (i in seq(relCFC)) {
+  iDate <- diff_df$initialDate[i]
+  iPlating <- diff_df$plating[i]
+  # if (iPlating == 'tertiary') {
+  #   iPlating <- 'tertiary_NT'
+  # }
+  if (iPlating == 'tertiary_NT') {
+    iPlating <- 'tertiary'
+  }
+  baseCFC <- diff_df[which(diff_df$diMF=='0' & 
+                             diff_df$initialDate==iDate &
+                             diff_df$plating==iPlating), "CFC"]
+  relCFC[i] <- diff_df$CFC[i] / baseCFC
+  
+  # if (diff_df$diMF[i] == '0') {
+  #   tempCFC <- diff_df$CFC[i]
+  # }
+  # relCFC[i] <- diff_df$CFC[i] / tempCFC
+}
+diff_df <- diff_df %>% 
+  mutate(relativeCFC = relCFC)
+#stat_subset_df <- subset(diff_df, plating=='tertiary' & diMF!="5")
+stat_subset_df <- subset(diff_df, plating=='tertiary')
+# df_p_val <- rstatix::t_test(stat_subset_df, 
+#                             relativeCFC ~ diMF, ref.group = "0", paired=FALSE) %>%
+#   rstatix::add_xy_position()
+df_p_val <- rstatix::t_test(stat_subset_df, 
+                            relativeCFC ~ diMF,
+                            ref.group = "0",
+#                            comparisons = list(c("0.3", "0"), c("1", "0"), c("3", "0")),
+                            paired=FALSE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "ns")
+  )
+# temp_df$diMF <- as.factor(temp_df$diMF)
+# t.test(relativeCFC ~ diMF, data=subset(temp_df, diMF %in% c("0", "5")), paired=FALSE)
+
+
+ggplot(data=subset(diff_df, plating=='tertiary'), aes(x=diMF, y=relativeCFC)) + 
+  geom_point(mapping = aes(x=diMF,
+                             y=relativeCFC),
+               # width = 1,
+               # outlier.size = 0
+             ) +
+  geom_boxplot(mapping = aes(x=diMF,
+                             y=relativeCFC,
+                             fill=plating),
+               # width = 0.4,
+               # outlier.size = 0
+               ) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 8,
+             # ymin = "ymin",
+             # ymax = "ymax",
+             y.position = 5) +
+  # add_pvalue(df_p_val, 
+  #              xmin = "xmin", 
+  #              xmax = "xmax") +
+  theme_light() +
+  theme(aspect.ratio = 5/5,
+        legend.position = "none",
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,5,0.5)) +
+  labs(title = "Relative Number of Colonies vs. diMF Concentration",
+       subtitle = "Tertiary plating - K-562 cells",
+       y = "Fold change in CFC",
+       x = "diMF concentration [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_july_2022_for_proposal.txt'
+my_date <- '19.09.2022'
+subsetize <- TRUE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanCFC=mean(CFC), sdCFC=sd(CFC))
+if (!subsetize) {
+  result <- t.test(CFC ~ plating, data = diff_df)$p.value
+  result <- signif(result, digits = 3)
+  df_p_val <- data.frame(
+    group1 = "primary",
+    group2 = "secondary",
+    label = result,
+    y.position = 12
+  )
+}
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanCFC))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanCFC)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,maxy,maxy/16), limits=c(0,maxy)) +
+  labs(title = "Number of ELF-153 Colonies vs. diMF Concentration",
+       subtitle = "Primary secondary and tertiary plating",
+       y = "Colonies per 1000 cells",
+       x = "diMF concentration at primary and secondary plating [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_prol_july_2022.txt'
+my_date <- '12.07.2022'
+subsetize <- TRUE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanProl=mean(proliferation), sdProl=sd(proliferation))
+if (!subsetize) {
+  result <- t.test(proliferation ~ plating, data = diff_df)$p.value
+  result <- signif(result, digits = 3)
+  df_p_val <- data.frame(
+    group1 = "primary",
+    group2 = "secondary",
+    label = result,
+    y.position = 12
+  )
+}
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanProl))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanProl)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,maxy,maxy/16), limits=c(0,maxy)) +
+  labs(title = "Proliferation of ELF-153 Cells vs. diMF Concentration",
+       subtitle = "Relative to the number of cells plated",
+       y = "Proliferation factor",
+       x = "diMF concentration at primary plating [uM]",
+       fill = "Plating")
+```
+
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_cd34_august_2022.txt'
+my_date <- '19.09.2022'
+subsetize <- TRUE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanCFC=mean(CFC), sdCFC=sd(CFC))
+if (!subsetize) {
+  result <- t.test(CFC ~ plating, data = diff_df)$p.value
+  result <- signif(result, digits = 3)
+  df_p_val <- data.frame(
+    group1 = "primary",
+    group2 = "secondary",
+    label = result,
+    y.position = 12
+  )
+}
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanCFC))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanCFC)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,maxy,maxy/16), limits=c(0,maxy)) +
+  labs(title = "Number of Colonies vs. diMF Concentration",
+       subtitle = "CD34+ cord blood derived cells",
+       y = "Colonies per 1000 cells",
+       x = "diMF concentration at primary plating [uM]",
+       fill = "Plating")
+```
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_cd34_august_2022.txt'
+my_date <- '18.08.2022'
+subsetize <- TRUE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanProl=mean(proliferation), sdProl=sd(proliferation))
+if (!subsetize) {
+  result <- t.test(proliferation ~ plating, data = diff_df)$p.value
+  result <- signif(result, digits = 3)
+  df_p_val <- data.frame(
+    group1 = "primary",
+    group2 = "secondary",
+    label = result,
+    y.position = 12
+  )
+}
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanProl))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanProl)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,maxy,maxy/16), limits=c(0,maxy)) +
+  labs(title = "Proliferation of CD34+ Cells vs. diMF Concentration",
+       subtitle = "Relative to the number of cells plated",
+       y = "Proliferation factor",
+       x = "diMF concentration at primary plating [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_k562_august_2022.txt'
+my_date <- '19.09.2022'
+subsetize <- TRUE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanCFC=mean(CFC), sdCFC=sd(CFC))
+if (!subsetize) {
+  result <- t.test(CFC ~ plating, data = diff_df)$p.value
+  result <- signif(result, digits = 3)
+  df_p_val <- data.frame(
+    group1 = "primary",
+    group2 = "secondary",
+    label = result,
+    y.position = 12
+  )
+}
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanCFC))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanCFC)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,maxy,maxy/16), limits=c(0,maxy)) +
+  labs(title = "Number of Colonies vs. diMF Concentration",
+       subtitle = "K-562 cells",
+       y = "Colonies per 1000 cells",
+       x = "diMF concentration at primary plating [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_june_2022_initial.txt'
+my_date <- '24.08.2022'
+subsetize <- FALSE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanCFC=mean(CFC), sdCFC=sd(CFC))
+# if (!subsetize) {
+#   result <- t.test(CFC ~ plating, data = diff_df)$p.value
+#   result <- signif(result, digits = 3)
+#   df_p_val <- data.frame(
+#     group1 = "primary",
+#     group2 = "secondary",
+#     label = result,
+#     y.position = 12
+#   )
+# }
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanCFC))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanCFC)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,70,5), limits=c(0,70)) +
+  labs(title = "Number of Colonies vs. diMF Concentration",
+       subtitle = "ELF-153 cells",
+       y = "Colonies per 1000 cells",
+       x = "diMF concentration at primary plating [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_TEX.txt'
+my_date <- '19.09.2022'
+subsetize <- TRUE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanCFC=mean(CFC), sdCFC=sd(CFC))
+if (!subsetize) {
+  result <- t.test(CFC ~ plating, data = diff_df)$p.value
+  result <- signif(result, digits = 3)
+  df_p_val <- data.frame(
+    group1 = "primary",
+    group2 = "secondary",
+    label = result,
+    y.position = 12
+  )
+}
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanCFC))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanCFC)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(-10,100,10), limits=c(-10,100)) +
+  labs(title = "Number of TEX Colonies vs. diMF Concentration",
+       subtitle = "Negative value indicates too many to count",
+       y = "Colonies per 1000 cells",
+       x = "diMF concentration at primary and secondary plating [uM]",
+       fill = "Plating")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Colonies diMF"
+input_file <- 'colonies_k562_august_2022.txt'
+my_date <- '24.08.2022'
+subsetize <- TRUE
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+
+if(is.null(diff_df$diMF)) {
+  colnames(diff_df)[1] <- "diMF"
+}
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+diff_df_subset <- diff_df
+if(subsetize) {
+  diff_df_subset <- subset(diff_df, initialDate==my_date)
+}
+
+diff_df_grouped <- diff_df_subset %>% group_by(diMF, plating)
+diff_df_summarised <- summarise(diff_df_grouped, meanProl=mean(proliferation), sdProl=sd(proliferation))
+if (!subsetize) {
+  result <- t.test(proliferation ~ plating, data = diff_df)$p.value
+  result <- signif(result, digits = 3)
+  df_p_val <- data.frame(
+    group1 = "primary",
+    group2 = "secondary",
+    label = result,
+    y.position = 12
+  )
+}
+
+# Set range for our next graph:
+diff_df_summarised[is.na(diff_df_summarised)] = 0
+maxy <- max(max(diff_df_summarised$meanProl))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df_summarised, aes(x=diMF, y=meanProl)) + 
+  geom_bar(mapping = aes(fill=plating),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,maxy,maxy/16), limits=c(0,maxy)) +
+  labs(title = "Proliferation of K-562 Cells vs. diMF Concentration",
+       subtitle = "Relative to the number of cells plated",
+       y = "Proliferation factor",
+       x = "diMF concentration at primary plating [uM]",
+       fill = "Plating")
+```
+
+
+
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+ggplot(data=diff_df, aes(x=day, y=totalCellNumber)) + 
+  geom_line(mapping = aes(color=medium),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=totalCellNumber,
+                           color=medium,
+                           shape=medium),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time in growing medium [days]", 
+                     breaks = diff_df$day, labels = diff_df$day) +
+  scale_y_continuous(name = "Total number of cells") +
+  labs(title = "Number of Cells in Three Growing Media",
+       subtitle = "Timeline progression")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+ggplot(data=diff_df, aes(x=day, y=cd61number)) + 
+  geom_line(mapping = aes(color=medium),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=cd61number,
+                           color=medium,
+                           shape=medium),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time in growing medium [days]", 
+                     breaks = diff_df$day, labels = diff_df$day) +
+  scale_y_continuous(name = "Total CD34- CD61+ cells") +
+  labs(title = "Number of CD34- CD61+ Cells in Three Growing Media",
+       subtitle = "Estimated by integrating CD34-Cd61+ cells proportion and total cell counts")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\SPECS Individuals\\GATA1_2780\\GATA1_Alisertib"
+input_file <- 'GATA1_Alisertib_Oct2021New.txt'
+library("readr")
+assay_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+
+assay_df$day
+# print(head(assay_df,n=3))
+# print(assay_df$Alisertib_dose)
+assay_df$dose<-as.factor(assay_df$dose)
+# print(assay_df$Alisertib_dose)
+# colnames(assay_df)[which(names(assay_df) == "Alisertib_dose")] <- "AlisertibDose"
+# colnames(assay_df)[which(names(assay_df) == "GATA1_pct")] <- "GATA1Pct"
+# print(head(assay_df,n=3))
+
+ggplot(data=assay_df, aes(x=day, y=GATA1pct)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1pct,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 active cells [%]") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "Timeline progression")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+relGATA1 = assay_df$GATA1pct
+tempPct = 1
+for (i in seq(relGATA1)) {
+  if (assay_df$dose[i] == '0') {
+    tempPct <- assay_df$GATA1pct[i]
+  }
+  relGATA1[i] <- assay_df$GATA1pct[i] / tempPct
+}
+assay_df <- assay_df %>% 
+  mutate(RelativeGATA1 = relGATA1)
+
+ggplot(data=assay_df, aes(x=day, y=RelativeGATA1)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=RelativeGATA1,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 activity change relative to control") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "Divided by the value in the control cells measured at the same time")
+
+
+```
+
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+assay_df$day
+assay_df$dose<-as.factor(assay_df$dose)
+
+ggplot(data=assay_df, aes(x=day, y=GATA1inBFPhigh)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1inBFPhigh,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 active cells in BFP High fraction [%]") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "In cells of the top 10% of ERG+85 activity")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+assay_df$day
+assay_df$dose<-as.factor(assay_df$dose)
+
+ggplot(data=assay_df, aes(x=day, y=GATA1inBFPlow)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1inBFPlow,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 active cells in BFP Low fraction [%]") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "In cells of the bottom 10% of ERG+85 activity")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+GATA1BFPHighVsLow = assay_df$GATA1inBFPlow
+assay_df <- assay_df %>% 
+  mutate(GATA1BFPHighVsLow = GATA1inBFPhigh / GATA1inBFPlow)
+
+ggplot(data=assay_df, aes(x=day, y=GATA1BFPHighVsLow)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1BFPHighVsLow,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "Relative GATA1 activity") +
+  labs(title = "Relative GATA1 Activity in Varying Doses of Alisertib",
+       subtitle = "Activity in BFP High cells divided by activity in BFP Low cells (Top and bottom 10%)")
+
+
+```
+
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+diff_df <- data.frame(matrix(ncol = 3, nrow = 6))
+colnames(diff_df) <- c("diMF", "meanCFC", "treatment")
+print(head(diff_df,n=2))
+diff_df$diMF <- c("0", "0", "3", "3", "5", "5")
+diff_df$treatment <- c("treated", "non-treated", "treated", 
+                       "non-treated", "treated", "non-treated")
+diff_df$meanCFC <- c(98, 106, 49, 132, 5, 13)
+
+diff_df$diMF <- as.factor(diff_df$diMF)
+
+
+# Set range for our next graph:
+diff_df[is.na(diff_df)] = 0
+maxy <- max(max(diff_df$meanCFC))
+div_by = 2*10**(nchar(trunc(floor(abs(maxy))))-2)
+maxy <- ceiling(maxy/div_by)*div_by
+
+options(repr.plot.width = 15, repr.plot.height =7)
+ggplot(data=diff_df, aes(x=diMF, y=meanCFC)) + 
+  geom_bar(mapping = aes(fill=treatment),
+           position = position_dodge(width = 0.5),
+           stat = "sum",
+           show.legend=c(size=FALSE),
+           width = 0.5,
+           outlier.size = 0) +
+  theme_light() +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,maxy,maxy/16), limits=c(0,maxy)) +
+  labs(title = "Number of ELF-153 Colonies vs. diMF Concentration",
+       subtitle = "14 days post tertiary plating +/- drug, after first two rounds replated after 5 days",
+       y = "Colonies per 1000 cells",
+       x = "diMF concentration at primary and secondary plating [uM]",
+       fill = "Plating")
+```
+
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents"
+input_file <- 'GSM3305359_HSC.raw_counts.tsv'
+library("readr")
+scRNA_df <- read.delim(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8', sep='\t')
+
+countsU <- scRNA_df[!duplicated(scRNA_df$Barcode),]
+rownames(countsU) <- countsU$Barcode
+countsU$Barcode <- NULL
+countsAbove0 <- countsU[rowSums(countsU)>0,] 
+countsAbove0_t <- countsAbove0 %>% t %>% as.data.frame()
+
+cell_line_names <- c()
+for(i in rownames(countsAbove0_t)){
+  cell_line_names <-  c(cell_line_names, (i[1]))
+}
+
+res.pca <- prcomp(countsAbove0_t, scale = TRUE)
+
+fviz_pca_ind(res.pca, geom="point", habillage = cell_line_names)
+
+
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.

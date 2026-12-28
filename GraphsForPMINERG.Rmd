@@ -1,0 +1,641 @@
+---
+title: "GraphsForGrant"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+if(!require('rmarkdown')){
+  install.packages('rmarkdown')
+}
+if(!require('dplyr')){
+  install.packages('dplyr')
+}
+if(!require('tidyverse')){
+  install.packages("tidyverse")
+}
+if(!require('readr')){
+  install.packages("readr")
+}
+if(!require('reshape2')){
+  install.packages("reshape2")
+}
+if(!require('gridExtra')){
+  install.packages("gridExtra")
+}
+if(!require('scales')){
+  install.packages("scales")
+}
+if(!require('viridis')){
+  install.packages("viridis")
+}
+if(!require('factoextra')){
+  install.packages("factoextra")
+}
+if(!require('NbClust')){
+  install.packages("NbClust")
+}
+if(!require('RColorBrewer')){
+  install.packages("RColorBrewer")
+}
+if(!require('pheatmap')){
+  install.packages("pheatmap")
+}
+if(!require('ggstatsplot')){
+  install.packages("ggstatsplot")
+}
+if(!require('afex')){
+  install.packages("afex")
+}
+if(!require('ggprism')){
+  install.packages("ggprism")
+}
+if(!require('patchwork')){
+  install.packages("patchwork")
+}
+if(!require('magrittr')){
+  install.packages("magrittr")
+}
+library("reshape2")
+library("scales")
+library("viridis")
+library("ggstatsplot")
+library("afex")
+library("ggprism")
+library("patchwork")
+library("magrittr")
+
+```
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Assays and Lab Notes\\PMIN_ERG_diff"
+input_file <- 'pmin_erg_differentiation.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+diff_df$Treatment <- factor(diff_df$bfpCategory,     # Reorder factor levels
+                         c("Low", "High"))
+diff_df_grouped <- diff_df %>% group_by(bfpCategory)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(cd4161pct), sdPct=sd(cd4161pct))
+# result <- t.test(cd4161pct ~ bfpCategory, data = diff_df)$p.value
+# result <- signif(result, digits = 3)
+# df_p_val <- data.frame(
+#   group1 = "Low",
+#   group2 = "High",
+#   label = result,
+#   y.position = 12
+# )
+df_p_val <- rstatix::t_test(diff_df, 
+                            cd4161pct ~ bfpCategory, ref.group = "Low", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "")
+  )
+
+
+#JLM_Rain <- RainDataLong %>% filter(Region == "Jerusalem")
+ggplot(data=diff_df, aes(x=bfpCategory, y=cd4161pct)) + 
+  geom_point(mapping = aes(x=bfpCategory,
+                             y=cd4161pct),
+               size = 4,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=bfpCategory,
+                             y=cd4161pct,
+                             fill=bfpCategory),
+               width = 0.4,
+               color = "blue4",
+               fill = "lightblue",
+               alpha = 0.4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 12,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 11.5) +
+  theme_light() +
+  theme(aspect.ratio = 5/3,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        legend.position = "none",
+        axis.title.y = element_text(size=22),
+        axis.title.x = element_text(size=16),
+        axis.text.y = element_text(size = 20),
+        axis.text.x = element_text(size = 24)) +
+  scale_y_continuous(breaks=seq(0,12,3)) +
+  labs(title = "CD41/61 Expression by BFP Group",
+       subtitle = "High 10% vs. Low 10% of BFP levels\nELF-153 PMIN-ERG cells\n",
+       y = "CD41/61 Expressing Cells [%]",
+       x = "",
+       fill = "")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Assays and Lab Notes\\PMIN_ERG_diff"
+input_file <- 'Alisertib_differentiation.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+if(is.null(diff_df$Alisertib)) {
+  colnames(diff_df)[1] <- "Alisertib"
+}
+
+diff_df_grouped <- diff_df %>% group_by(Alisertib)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(cd4161pct), sdPct=sd(cd4161pct))
+result <- t.test(cd4161pct ~ Alisertib, data = diff_df)$p.value
+result <- signif(result, digits = 3)
+df_p_val <- data.frame(
+  group1 = "non_treated",
+  group2 = "treated",
+  label = result,
+  y.position = 18
+)
+
+#JLM_Rain <- RainDataLong %>% filter(Region == "Jerusalem")
+ggplot(data=diff_df, aes(x=Alisertib, y=cd4161pct)) + 
+  geom_point(mapping = aes(x=Alisertib,
+                             y=cd4161pct),
+               width = 1,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=Alisertib,
+                             y=cd4161pct,
+                             fill=Alisertib),
+               width = 0.5,
+               outlier.size = 0) +
+  add_pvalue(df_p_val) +
+  theme_light() +
+  theme(aspect.ratio = 5/8,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        legend.position = "none",
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,18,3)) +
+  labs(title = "CD41/61 Expression vs. Treatment with Alisertib",
+       subtitle = "Treated with 0.5uM Alisertib vs. Non-Treated",
+       y = "CD41/61 Expressing Cells [%]",
+       x = "Treatment Category",
+       fill = "")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Assays and Lab Notes\\PMIN_ERG_diff"
+input_file <- 'Alisertib_differentiation.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+if(is.null(diff_df$Treatment)) {
+  colnames(diff_df)[1] <- "Treatment"
+}
+diff_df$Treatment <- factor(diff_df$Treatment,     # Reorder factor levels
+                         c("NT", "Alisertib"))
+diff_df_grouped <- diff_df %>% group_by(Treatment)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(cd4161pct), sdPct=sd(cd4161pct))
+# result <- t.test(cd4161pct ~ Treatment, data = diff_df)$p.value
+# result <- signif(result, digits = 3)
+# df_p_val <- data.frame(
+#   group1 = "NT",
+#   group2 = "Alisertib",
+#   label = result,
+#   y.position = 24
+# )
+df_p_val <- rstatix::t_test(diff_df, 
+                            cd4161pct ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "")
+  )
+
+ggplot(data=diff_df, aes(x=Treatment, y=cd4161pct)) + 
+  geom_point(mapping = aes(x=Treatment,
+                             y=cd4161pct),
+               size = 4,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=Treatment,
+                             y=cd4161pct,
+                             fill=Treatment),
+               width = 0.4,
+               color = "blue4",
+               fill = "lightblue",
+               alpha = 0.4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 10,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 18) +
+  theme_light() +
+  theme(aspect.ratio = 5/3,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        legend.position = "none",
+        axis.title.y = element_text(size=22),
+        axis.title.x = element_text(size=16),
+        axis.text.y = element_text(size = 20),
+        axis.text.x = element_text(size = 24)) +
+  scale_y_continuous(breaks=seq(0,18,3)) +
+  labs(title = "CD41/61 Expression vs. Treatment with Alisertib",
+       subtitle = "Treated with 0.5uM Alisertib vs. Non-Treated\n",
+       y = "CD41/61 Expressing Cells [%]",
+       x = "",
+       fill = "")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\Assays and Lab Notes\\PMIN_ERG_diff"
+input_file <- 'diMF_differentiation.txt'
+library("readr")
+diff_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+print(head(diff_df,n=2))
+if(is.null(diff_df$Treatment)) {
+  colnames(diff_df)[1] <- "Treatment"
+}
+diff_df$Treatment <- factor(diff_df$Treatment,     # Reorder factor levels
+                         c("NT", "diMF"))
+diff_df_grouped <- diff_df %>% group_by(Treatment)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(cd4161pct), sdPct=sd(cd4161pct))
+# result <- t.test(cd4161pct ~ Treatment, data = diff_df)$p.value
+# result <- signif(result, digits = 3)
+# df_p_val <- data.frame(
+#   group1 = "NT",
+#   group2 = "diMF",
+#   label = result,
+#   y.position = 24
+# )
+df_p_val <- rstatix::t_test(diff_df, 
+                            cd4161pct ~ Treatment, ref.group = "NT", paired=TRUE) %>%
+  rstatix::add_xy_position() %>%
+  rstatix::add_significance(
+    p.col = "p",
+    output.col = "p.signif",
+    cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+    symbols = c("****", "***", "**", "*", "")
+  )
+
+ggplot(data=diff_df, aes(x=Treatment, y=cd4161pct)) + 
+  geom_point(mapping = aes(x=Treatment,
+                             y=cd4161pct),
+               size = 4,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=Treatment,
+                             y=cd4161pct,
+                             fill=Treatment),
+               width = 0.4,
+               color = "blue4",
+               fill = "lightblue",
+               alpha = 0.4,
+               outlier.size = 0) +
+  add_pvalue(df_p_val, label = "{p.signif}",
+             remove.bracket = TRUE,
+             label.size = 10,
+             ymin = "ymin", 
+             ymax = "ymax",
+             y.position = 23) +
+  theme_light() +
+  theme(aspect.ratio = 5/3,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        legend.position = "none",
+        axis.title.y = element_text(size=22),
+        axis.title.x = element_text(size=16),
+        axis.text.y = element_text(size = 20),
+        axis.text.x = element_text(size = 24)) +
+  scale_y_continuous(breaks=seq(0,24,3)) +
+  labs(title = "CD41/61 Expression vs. Treatment with diMF",
+       subtitle = "Treated with 5uM diMF vs. Non-Treated\n",
+       y = "CD41/61 Expressing Cells [%]",
+       x = "",
+       fill = "")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+diff_df <- data.frame(matrix(ncol = 3, nrow = 8))
+colnames(diff_df) <- c("sampleID", "bfpCategory", "Gene")
+print(head(diff_df,n=2))
+diff_df$sampleID <- c("M11", "M11", "M4", "M4", "M7", "M7", "M9", "M9")
+diff_df$bfpCategory <- c("top", "bottom", "top", "bottom", 
+                       "top", "bottom", "top", "bottom")
+diff_df$Gene <- c(88, 24, 62, 13, 121, 6, 118, 22)
+
+diff_df_grouped <- diff_df %>% group_by(bfpCategory)
+diff_df_summarised <- summarise(diff_df_grouped, meanPct=mean(Gene), sdPct=sd(Gene))
+diff_stat_df <- summarise(diff_df_grouped, meanPct=mean(Gene), sdPct=sd(Gene), medianL=median(Gene))
+result <- t.test(Gene ~ bfpCategory, data = diff_df)$p.value
+result <- signif(result, digits = 3)
+df_p_val <- data.frame(
+  group1 = "bottom",
+  group2 = "top",
+  label = result,
+  y.position = 150
+)
+
+#JLM_Rain <- RainDataLong %>% filter(Region == "Jerusalem")
+ggplot(data=diff_df, aes(x=bfpCategory, y=Gene)) + 
+  geom_point(mapping = aes(x=bfpCategory,
+                             y=Gene),
+               width = 1,
+               outlier.size = 0) +
+  geom_boxplot(mapping = aes(x=bfpCategory,
+                             y=Gene,
+                             fill=bfpCategory),
+               width = 0.5,
+               outlier.size = 0) +
+  add_pvalue(df_p_val) +
+  theme_light() +
+  theme(aspect.ratio = 5/8,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        legend.position = "none",
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16),
+        axis.text.x = element_text(size = 16)) +
+  scale_y_continuous(breaks=seq(0,150,25)) +
+  labs(title = "GATA1 Expression by BFP Group",
+       subtitle = "Top 10% vs. bottom 10% of BFP levels\nELF-153 PMIN-ERG cells",
+       y = "Counts",
+       x = "BFP Category",
+       fill = "")
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+ggplot(data=diff_df, aes(x=day, y=totalCellNumber)) + 
+  geom_line(mapping = aes(color=medium),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=totalCellNumber,
+                           color=medium,
+                           shape=medium),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time in growing medium [days]", 
+                     breaks = diff_df$day, labels = diff_df$day) +
+  scale_y_continuous(name = "Total number of cells") +
+  labs(title = "Number of Cells in Three Growing Media",
+       subtitle = "Timeline progression")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+ggplot(data=diff_df, aes(x=day, y=cd61number)) + 
+  geom_line(mapping = aes(color=medium),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=cd61number,
+                           color=medium,
+                           shape=medium),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time in growing medium [days]", 
+                     breaks = diff_df$day, labels = diff_df$day) +
+  scale_y_continuous(name = "Total CD34- CD61+ cells") +
+  labs(title = "Number of CD34- CD61+ Cells in Three Growing Media",
+       subtitle = "Estimated by integrating CD34-Cd61+ cells proportion and total cell counts")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents\\Med School\\מעבדת מיליאבסקי\\SPECS Individuals\\GATA1_2780\\GATA1_Alisertib"
+input_file <- 'GATA1_Alisertib_Oct2021New.txt'
+library("readr")
+assay_df <- read.csv(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8')
+
+assay_df$day
+# print(head(assay_df,n=3))
+# print(assay_df$Alisertib_dose)
+assay_df$dose<-as.factor(assay_df$dose)
+# print(assay_df$Alisertib_dose)
+# colnames(assay_df)[which(names(assay_df) == "Alisertib_dose")] <- "AlisertibDose"
+# colnames(assay_df)[which(names(assay_df) == "GATA1_pct")] <- "GATA1Pct"
+# print(head(assay_df,n=3))
+
+ggplot(data=assay_df, aes(x=day, y=GATA1pct)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1pct,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 active cells [%]") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "Timeline progression")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+relGATA1 = assay_df$GATA1pct
+tempPct = 1
+for (i in seq(relGATA1)) {
+  if (assay_df$dose[i] == '0') {
+    tempPct <- assay_df$GATA1pct[i]
+  }
+  relGATA1[i] <- assay_df$GATA1pct[i] / tempPct
+}
+assay_df <- assay_df %>% 
+  mutate(RelativeGATA1 = relGATA1)
+
+ggplot(data=assay_df, aes(x=day, y=RelativeGATA1)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=RelativeGATA1,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 activity change relative to control") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "Divided by the value in the control cells measured at the same time")
+
+
+```
+
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+assay_df$day
+assay_df$dose<-as.factor(assay_df$dose)
+
+ggplot(data=assay_df, aes(x=day, y=GATA1inBFPhigh)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1inBFPhigh,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 active cells in BFP High fraction [%]") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "In cells of the top 10% of ERG+85 activity")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+assay_df$day
+assay_df$dose<-as.factor(assay_df$dose)
+
+ggplot(data=assay_df, aes(x=day, y=GATA1inBFPlow)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1inBFPlow,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "GATA1 active cells in BFP Low fraction [%]") +
+  labs(title = "Proportion of GATA1 Active Cells in Varying Doses of Alisertib",
+       subtitle = "In cells of the bottom 10% of ERG+85 activity")
+
+
+```
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+
+GATA1BFPHighVsLow = assay_df$GATA1inBFPlow
+assay_df <- assay_df %>% 
+  mutate(GATA1BFPHighVsLow = GATA1inBFPhigh / GATA1inBFPlow)
+
+ggplot(data=assay_df, aes(x=day, y=GATA1BFPHighVsLow)) + 
+  geom_line(mapping = aes(color=dose),
+            size = 1) +
+  geom_point(mapping = aes(x=day,
+                           y=GATA1BFPHighVsLow,
+                           color=dose,
+                           shape=dose),
+             size = 3.5) +
+  theme(aspect.ratio = 5/12,
+        plot.title = element_text(size=22,
+                                  hjust=0.5),
+        plot.subtitle = element_text(size=16,
+                                  hjust=0.5),
+        axis.title.y = element_text(size=16),
+        axis.title.x = element_text(size=16)) +
+  scale_x_continuous(name = "Time since administration of drug [days]",
+                     breaks = assay_df$day, labels = assay_df$day) +
+  scale_y_continuous(name = "Relative GATA1 activity") +
+  labs(title = "Relative GATA1 Activity in Varying Doses of Alisertib",
+       subtitle = "Activity in BFP High cells divided by activity in BFP Low cells (Top and bottom 10%)")
+
+
+```
+
+
+```{r fig.height=5, fig.width=12, echo=FALSE}
+input_path <- "C:\\Users\\Ehud\\Documents"
+input_file <- 'GSM3305359_HSC.raw_counts.tsv'
+library("readr")
+scRNA_df <- read.delim(paste0(input_path, "\\", input_file), 
+                     check.names = F, encoding = 'UTF-8', sep='\t')
+
+countsU <- scRNA_df[!duplicated(scRNA_df$Barcode),]
+rownames(countsU) <- countsU$Barcode
+countsU$Barcode <- NULL
+countsAbove0 <- countsU[rowSums(countsU)>0,] 
+countsAbove0_t <- countsAbove0 %>% t %>% as.data.frame()
+
+cell_line_names <- c()
+for(i in rownames(countsAbove0_t)){
+  cell_line_names <-  c(cell_line_names, (i[1]))
+}
+
+res.pca <- prcomp(countsAbove0_t, scale = TRUE)
+
+fviz_pca_ind(res.pca, geom="point", habillage = cell_line_names)
+
+
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
