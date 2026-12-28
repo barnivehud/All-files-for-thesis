@@ -1,0 +1,17 @@
+*** Delete this file when all items are done! ***
+TODO:
+1. Include in the tables:
+1.1 All markers for G0/G1 clusters in exp1
+1.2 All markers for G0/G1 clusTypes in exp1
+1.3 All markers for G0/G1 clusters in exp2
+1.4 All markers for G0/G1 clusTypes in exp2
+1.5 Any extensive marker gene table for any of the LSC populations in exp1 or exp2 if such table exists
+1.6 Tables that highlight the differences between ERG-H LSCs in d70 vs naive/DTP and the same for ERG-L LSCs -
+    iff such tables indeed exist. If not, I should simply refer to both marker gene tables in my thesis!
+1.7 Separately - the table for the 321 genes used as the initial DTP extended gene set.
+1 - General:
+Name each table as "Table # - <informative title>" according to the table numbers as they appear in my thesis!
+2. Add code files:
+2.1 Should I generate a slim tidied-up version of the main analysis file?
+2.2 Removed copied segments that I used just to test their behavior.
+2.3 Code segments used to generate some other figures in my thesis.
